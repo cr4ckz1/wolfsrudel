@@ -1023,7 +1023,7 @@ function defaultTab(){if(C&&C.finalDone)return"end";const mp=me&&C&&C.seeds.find
 function flyChanges(){if(!C||!C.lastSp)return[];const r=[],c=crownOf(C),t=tongsOf(C);
   if(C.prevCrown&&c&&C.prevCrown!==c.name)r.push("c");if(C.prevTongs&&t&&C.prevTongs!==t.name)r.push("g");return r}
 function replayBtn(){if(reduce||!flyChanges().includes(tabT))return"";const g=tabT==="g";
-  return `<button class="replay${g?" gr":""}" onclick="replayFly()"><span class="ri">${g?TONGS_SVG:CROWN_SVG}</span>Update von Spieltag ${C.lastSp} nochmal ansehen</button>`}
+  return `<button class="replay${g?" gr":""}" onclick="replayFly()"><span class="ri">${g?TONGS_SVG:CROWN_SVG}</span>Tabellenupdate ansehen</button>`}
 window.replayFly=()=>{render(true);setTimeout(()=>iconFly(true),700)};
 function vTab(){
   if(!tabPicked)tabT=defaultTab();
