@@ -1035,10 +1035,13 @@ function vTab(){
     `<div class="tr${i===4?" cut":""}${isMe(p)?" me":""}"><span class="rk${i===0?" g1":""}">${i+1}</span><span class="nm">${nm(p)}</span><span>${i<4?'<span class="chip cc">Champ.</span>':'<span class="chip ci">Grill</span>'}</span><span class="p num">${p.hr??"–"}</span></div>`).join("")}</div>
     <div class="note">Stand nach Spieltag 26. <b>Platz 1–4</b> → Championship, <b>Platz 5–9</b> → Grillfest.</div>`;
   if(tabT==="c")h+=full(C.cStand,1,i=>i===2,"c")+(C.cDone?`<h2 class="sh">Finale · Spieltag 33–34</h2>${finalCard("m")}${finalCard("p")}`:`<div class="note"><b>Platz 1 & 2</b> spielen am 33./34. Spieltag um die Meisterschaft, <b>Platz 3 & 4</b> um Platz 3.</div>`);
-  if(tabT==="g")h+=`<h2 class="sh">Gruppenphase · Spieltag 27–31</h2>${full(C.gStand,5,i=>i===1,"g")}
-    <div class="note"><b>Platz 1</b> der Gruppe (Gesamtplatz 5) ist raus und muss nichts organisieren.</div>
-    <h2 class="sh">Schlussrunde · Spieltag 32–34</h2>${C.gDone?full(C.sStand,6,i=>i===2,"s"):`<div class="card ph rv"><b>Noch offen</b><span>Die Teilnehmer der Schlussrunde stehen nach dem 31. Spieltag fest.</span></div>`}
+  if(tabT==="g"){
+    // Ab der Schlussrunde steht sie oben, die Gruppenphase rutscht darunter
+    const grp=`<h2 class="sh">Gruppenphase · Spieltag 27–31</h2>${full(C.gStand,5,i=>i===1,"g")}
+    <div class="note"><b>Platz 1</b> der Gruppe (Gesamtplatz 5) ist raus und muss nichts organisieren.</div>`;
+    const sr=`<h2 class="sh">Schlussrunde · Spieltag 32–34</h2>${C.gDone?full(C.sStand,6,i=>i===2,"s"):`<div class="card ph rv"><b>Noch offen</b><span>Die Teilnehmer der Schlussrunde stehen nach dem 31. Spieltag fest.</span></div>`}
     <div class="note">Punkte aus der Gruppenphase zählen mit. <b>Platz 6 & 7</b> bringen Salate & Baguette, <b>Platz 8 & 9</b> organisieren die Grillfeier.</div>`;
+    h+=C.gDone?sr+grp:grp+sr}
   if(tabT==="c"||tabT==="g")h+=LEGEND;
   if(tabT==="end"&&!C.finalDone)h+=`<div class="card empty rv"><b>Noch alles offen</b>Der Endstand steht nach dem 34. Spieltag (${DATES[34]}) fest.</div>
     <div class="card tbl t3 rv"><div class="th"><span>#</span><span>Es geht um</span><span></span></div>${REWARDS.map((r,i)=>`<div class="tr${i>=7?" glow":""}"><span class="rk${i===0?" g1":""}">${i+1}</span><span>${i<4?"Championship":"Grillfest"}</span><span class="p">${r==="–"?"nichts":r}</span></div>`).join("")}</div>`;
@@ -1309,7 +1312,7 @@ function iconFly(force){
   [["crown",C.prevCrown,crownOf(C),"wr-fly-crown",C.finalDone?"Der neue Meister":"Neuer Spitzenreiter",""],["tongs",C.prevTongs,tongsOf(C),"wr-fly-tongs","Neues Schlusslicht","gr"]].forEach(([cls,from,toP,key,msg,tc])=>{
     const to=toP&&toP.name;if(!from||!to||from===to)return;
     const tag=SEASON+":"+C.lastSp+":"+to;if(!force&&ls.get(key)===tag)return;
-    const ic=document.querySelector("#view ."+cls),fp=C.seeds.find(p=>p.name===from),fromRow=fp&&document.querySelector(`#view [data-p="${fp.i}"]`);
+    const ic=document.querySelector("#view ."+cls),fp=C.seeds.find(p=>p.name===from),tb=ic&&ic.closest(".tbl"),fromRow=fp&&(tb||document.querySelector("#view")).querySelector(`[data-p="${fp.i}"]`);
     if(!ic||!fromRow)return;
     ls.set(key,tag);flyIcon(ic,fromRow,msg,tc)})}
 function flyIcon(ic,fromRow,msg,tc){
