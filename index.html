@@ -1002,7 +1002,6 @@ function vSpiele(){
   h+=`<div class="mdbar" role="navigation" aria-label="Spieltage">${[27,28,29,30,31,32,33,34].map(sp=>{const ds=C.duels.filter(x=>x.sp===sp),pl=ds.filter(x=>x.s).length;
     return `<button class="md ${pl===ds.length?"done":sp===C.nextSp?"next":""}" onclick="jumpSp(${sp})"><b>${sp}</b><small>${(DATES[sp]||"").split("–").pop()}</small></button>`}).join("")}</div>`;
   for(let sp=27;sp<=34;sp++){
-    if(sp===33&&C.cDone&&(spF==="all"||spF==="C"||(spF==="me"&&myG==="C")))h+=`<h2 class="sh">Finale · Gesamtstand</h2>${finalCard("m")}${finalCard("p")}`;
     const ds=C.duels.filter(x=>x.sp===sp&&keep(x));if(!ds.length)continue;
     const pl=ds.filter(x=>x.s).length;
     const st=pl===ds.length?'<span class="chip cn">Gespielt</span>':sp===C.nextSp?'<span class="chip ca">Als Nächstes</span>':pl?'<span class="chip cn">Läuft</span>':'<span class="chip cn">Offen</span>';
