@@ -632,6 +632,11 @@ html:root:root[data-theme="dark"] .tabbar{border-top:1px solid #1C2944!important
 .ic-toast{position:absolute;left:0;top:0;z-index:41;pointer-events:none;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:6px;white-space:nowrap;background:linear-gradient(var(--gold-soft),var(--gold-soft)),var(--surface);color:var(--gold);box-shadow:0 4px 14px rgba(11,27,61,.15)}
 .ic-toast.gr{background:linear-gradient(var(--grill-soft),var(--grill-soft)),var(--surface);color:var(--grill-ink)}
 .pxs{position:absolute;pointer-events:none;z-index:41}
+/* Spieltags-Update nochmal ansehen */
+.replay{display:inline-flex;align-items:center;gap:7px;margin:-6px 0 14px;padding:9px 14px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.replay svg{width:15px;height:15px;flex-shrink:0}
+.replay .ri{color:var(--gold)}.replay.gr .ri{color:var(--grill)}
+.replay:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -1002,7 +1007,6 @@ function vSpiele(){
   h+=`<div class="mdbar" role="navigation" aria-label="Spieltage">${[27,28,29,30,31,32,33,34].map(sp=>{const ds=C.duels.filter(x=>x.sp===sp),pl=ds.filter(x=>x.s).length;
     return `<button class="md ${pl===ds.length?"done":sp===C.nextSp?"next":""}" onclick="jumpSp(${sp})"><b>${sp}</b><small>${(DATES[sp]||"").split("–").pop()}</small></button>`}).join("")}</div>`;
   for(let sp=27;sp<=34;sp++){
-    if(sp===33&&C.cDone&&(spF==="all"||spF==="C"||(spF==="me"&&myG==="C")))h+=`<h2 class="sh">Finale · Gesamtstand</h2>${finalCard("m")}${finalCard("p")}`;
     const ds=C.duels.filter(x=>x.sp===sp&&keep(x));if(!ds.length)continue;
     const pl=ds.filter(x=>x.s).length;
     const st=pl===ds.length?'<span class="chip cn">Gespielt</span>':sp===C.nextSp?'<span class="chip ca">Als Nächstes</span>':pl?'<span class="chip cn">Läuft</span>':'<span class="chip cn">Offen</span>';
@@ -1015,9 +1019,16 @@ function endstand(){const F=C.final;return `<div class="podium">${[1,0,2].map(i=
 // Tabellen öffnen mit der eigenen Gruppe (nach Saisonende: Endstand), solange man nicht selbst umschaltet
 function tabSub(){if(!C||!C.hrDone)return"Die Playoff-Tabellen starten nach Spieltag 26.";if(C.finalDone)return`Endstand der Saison ${SEASON}.`;const cd=completeDays(),lc=cd.length?cd[cd.length-1]:null;if(C.lastSp&&C.lastSp!==lc)return`Spieltag ${C.lastSp} wird gerade eingetragen.`;return lc?`Stand nach Spieltag ${lc}.`:"Vor dem 27. Spieltag – alle starten bei 0 Punkten."}
 function defaultTab(){if(C&&C.finalDone)return"end";const mp=me&&C&&C.seeds.find(p=>p.name===me);return mp&&C.seeds.indexOf(mp)>=4?"g":"c"}
+// Welche Wechsel (Krone = Championship, Grillzange = Grillfest) gab es am letzten Spieltag?
+function flyChanges(){if(!C||!C.lastSp)return[];const r=[],c=crownOf(C),t=tongsOf(C);
+  if(C.prevCrown&&c&&C.prevCrown!==c.name)r.push("c");if(C.prevTongs&&t&&C.prevTongs!==t.name)r.push("g");return r}
+function replayBtn(){if(reduce||!flyChanges().includes(tabT))return"";const g=tabT==="g";
+  return `<button class="replay${g?" gr":""}" onclick="replayFly()"><span class="ri">${g?TONGS_SVG:CROWN_SVG}</span>Tabellenupdate ansehen</button>`}
+window.replayFly=()=>{render(true);setTimeout(()=>iconFly(true),700)};
 function vTab(){
   if(!tabPicked)tabT=defaultTab();
   let h=`<h1 class="pt">Tabellen</h1><p class="pl">${tabSub()}</p>`+seg([["c","Championship"],["g","Grillfest"],...(C&&C.finalDone?[["end","Endstand"]]:[])],(tabT==="hr"||(tabT==="end"&&!(C&&C.finalDone)))?"c":tabT,"setTab");
+  if(C&&C.hrDone)h+=replayBtn();
   if(tabT==="hr"||(tabT==="end"&&!(C&&C.finalDone)))tabT="c";
   if(!C.hrDone)return h+emptyHR;
   if(tabT==="hr")h+=`<div class="card tbl t2 rv"><div class="th"><span>#</span><span>Name</span><span>Gruppe</span><span class="p">Punkte</span></div>${C.seeds.map((p,i)=>
@@ -1293,11 +1304,11 @@ function burst(el){
     P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.985;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.globalAlpha=Math.max(0,1-k/1.6);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()});
     if(k<1.6)requestAnimationFrame(f);else c.remove()})(t0)}
 // Wechselt die Spitze bzw. das Schlusslicht, fliegt Krone/Grillzange einmal pro Gerät vom alten zum neuen Platz
-function iconFly(){
-  if(view!=="tabellen"||reduce||!C||!C.lastSp)return;
+function iconFly(force){
+  if(view!=="tabellen"||reduce||!C||!C.lastSp||document.querySelector("body>.fly"))return;
   [["crown",C.prevCrown,crownOf(C),"wr-fly-crown",C.finalDone?"Der neue Meister":"Neuer Spitzenreiter",""],["tongs",C.prevTongs,tongsOf(C),"wr-fly-tongs","Neues Schlusslicht","gr"]].forEach(([cls,from,toP,key,msg,tc])=>{
     const to=toP&&toP.name;if(!from||!to||from===to)return;
-    const tag=SEASON+":"+C.lastSp+":"+to;if(ls.get(key)===tag)return;
+    const tag=SEASON+":"+C.lastSp+":"+to;if(!force&&ls.get(key)===tag)return;
     const ic=document.querySelector("#view ."+cls),fp=C.seeds.find(p=>p.name===from),fromRow=fp&&document.querySelector(`#view [data-p="${fp.i}"]`);
     if(!ic||!fromRow)return;
     ls.set(key,tag);flyIcon(ic,fromRow,msg,tc)})}
