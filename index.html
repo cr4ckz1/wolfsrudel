@@ -644,7 +644,7 @@ html:root:root[data-theme="dark"] .tabbar{border-top:1px solid #1C2944!important
   <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 3l7 6h8l7-6v11c0 7-5 12-11 15C10 26 5 21 5 14z" fill="#E3B94A"/><path d="M10.5 15.5l3.5 1-1.5 2.2zM21.5 15.5l-3.5 1 1.5 2.2zM14 23h4l-2 2.2z" fill="#0B1B3D"/></svg></div>
   <div class="brand"><b>Wolfsrudel</b><span>Saison 26/27</span></div>
   
-  <span class="demo" id="demo" hidden>Demo</span>
+  <span class="demo" id="demo" hidden>Demo</span><span class="demo" id="offl" hidden>Offline</span>
   <button class="thbtn" id="thbtn" onclick="toggleTheme()" aria-label="Hell- oder Dunkelmodus"></button>
   <button class="mebtn" id="mebtn" onclick="pickMe()" aria-label="Spieler auswählen"></button>
 </div></header>
@@ -686,7 +686,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-let data=null,C=null,demo=false,view="home",tabT="c",tabPicked=false,spF="all",statT="spieler",me=null,lastJSON="",updated=null;
+let data=null,C=null,demo=false,view="home",tabT="c",tabPicked=false,spF="all",statT="spieler",me=null,lastJSON="",updated=null,net="ok",booted=false;
 
 function num(v){v=String(v??"").trim();if(!v)return null;v=v.replace(/[^\d,.\-]/g,"").replace(/[.\s]/g,"").replace(",",".");const n=Number(v);return isFinite(n)?n:null}
 function parseCSV(t){const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
@@ -964,7 +964,7 @@ function vHome(){
       <div class="card clist rv"><div class="cl-h">${rest.length} Duelle<span><i class="C"></i>Champ. <i class="G"></i>Grill</span></div>${rest.map(crow).join("")}</div>`;
   }
   h+=standCard();
-  h+=`<p class="upd">${demo?"Demo-Daten · ":""}${lastDone?`Ergebnisse bis Spieltag ${lastDone}`:"Noch keine Playoff-Ergebnisse"} · abgerufen ${updated?updated.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):""} Uhr</p>`;
+  h+=`<p class="upd">${demo?"Demo-Daten · ":""}${lastDone?`Ergebnisse bis Spieltag ${lastDone}`:"Noch keine Playoff-Ergebnisse"} · <span id="updt">${updText()}</span></p>`;
   const gl=lastDone?grillLine(lastDone):C.done?"":preLine(),ik=h.indexOf("</section><!--/intro-->");
   return ik>0?h.slice(0,ik)+gl+h.slice(ik):gl+h}
 const ECG=(()=>{let d="M0 20";for(let k=0;k<4;k++)d+=" h20 l5 -4 l5 4 h8 l4 8 l5 -26 l5 30 l4 -12 h19";return d})(),FLAT="M0 20 H300";
@@ -1425,13 +1425,14 @@ function dataURL(){
   const m=SHEET_URL.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/);
   if(m&&m[1]!=="e")return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&headers=1&sheet=Daten&_=${Date.now()}`;
   return SHEET_URL+(SHEET_URL.includes("?")?"&":"?")+"_="+Date.now()}
-async function load(first){
-  let d=null;
-  if(!SHEET_URL){d=DEMO;demo=true}
-  else{try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);const r=await fetch(dataURL(),{cache:"no-store",signal:ac.signal});clearTimeout(to);if(!r.ok)throw new Error(r.status);d=toData(parseCSV(await r.text()))}catch(e){d=null}}
-  if(!d){if(!data&&view!=="regeln")$("#view").innerHTML=`<div class="card empty"><b>Daten konnten nicht geladen werden</b>Bitte Verbindung prüfen und neu laden.<br><button class="btn" onclick="load(true)">Erneut versuchen</button></div>`;return}
-  updated=new Date();
-  const j=JSON.stringify(d);if(j===lastJSON&&!first)return;lastJSON=j;
+// Uhrzeit des Datenstands, ältere Stände mit Datum
+function updText(){if(!updated)return"";const t=updated.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),day=updated.toDateString()===new Date().toDateString()?"":updated.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+", ";
+  return net==="off"?`offline · Stand von ${day}${t} Uhr`:net==="pending"?`Stand von ${day}${t} Uhr · wird aktualisiert …`:`abgerufen ${t} Uhr`}
+function setNet(n){net=n;const o=$("#offl");if(o)o.hidden=n!=="off";const u=$("#updt");if(u)u.textContent=updText()}
+// Letzten Stand merken: App öffnet sofort damit und zeigt ihn auch ohne Empfang
+const CACHE_KEY="wr-cache-v1";
+function apply(d){
+  const j=JSON.stringify(d);if(j===lastJSON)return false;lastJSON=j;
   data=d;C=compute(d);
   const played=C.duels.filter(x=>x.s),lastSp=played.length?Math.max(...played.map(x=>x.sp)):null;
   C.prev=null;C.lastSp=lastSp;
@@ -1440,8 +1441,19 @@ async function load(first){
     const pc=crownOf(P),pt=tongsOf(P);C.prevCrown=pc&&pc.name;C.prevTongs=pt&&pt.name}
   if(me&&!d.names.includes(me))me=null;
   $("#demo").hidden=!demo;
-  render(!!first);
-  if(first){if(ls.get("wr-me")===null)setTimeout(window.pickMe,700);else maybeSplit()}}
+  return true}
+function boot(){render(true);if(booted)return;booted=true;if(ls.get("wr-me")===null)setTimeout(window.pickMe,700);else maybeSplit()}
+async function load(first){
+  if(first&&SHEET_URL&&!data){try{const c=JSON.parse(ls.get(CACHE_KEY)||"null");if(c&&c.d){updated=new Date(c.t);net="pending";apply(c.d);boot()}}catch(e){data=null;C=null;lastJSON=""}}
+  let d=null;
+  if(!SHEET_URL){d=DEMO;demo=true}
+  else{try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);const r=await fetch(dataURL(),{cache:"no-store",signal:ac.signal});clearTimeout(to);if(!r.ok)throw new Error(r.status);d=toData(parseCSV(await r.text()))}catch(e){d=null}}
+  if(!d){if(data)return setNet("off");if(view!=="regeln")$("#view").innerHTML=`<div class="card empty"><b>Daten konnten nicht geladen werden</b>Bitte Verbindung prüfen und neu laden.<br><button class="btn" onclick="load(true)">Erneut versuchen</button></div>`;return}
+  updated=new Date();
+  if(!demo)ls.set(CACHE_KEY,JSON.stringify({t:updated.getTime(),d}));
+  const wasBooted=booted,changed=apply(d);net="ok";
+  if(!wasBooted)boot();else if(changed){render(false);if(ls.get("wr-me")!==null)maybeSplit()}
+  setNet("ok")}
 window.load=load;
 
 const setHH=()=>{const t=document.querySelector(".top");if(t)document.documentElement.style.setProperty("--hh",t.offsetHeight+"px")};
@@ -1451,7 +1463,19 @@ view=["home","spiele","tabellen","statistik","regeln"].includes((location.hash||
 render(true);
 load(true);
 setInterval(()=>load(false),120000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)load(false)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){load(false);checkUpdate()}});
+// Neue Version der Seite? Dann einmal neu laden (wichtig für die App auf dem Home-Bildschirm)
+const srcSig=doc=>[...doc.querySelectorAll("script:not([src])")].map(x=>x.textContent).join("\n");
+const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)};
+let updAt=0;
+async function checkUpdate(){
+  if(location.protocol==="file:"||Date.now()-updAt<60000)return;updAt=Date.now();
+  try{const r=await fetch(location.pathname,{cache:"reload"});if(!r.ok)return;
+    const nx=srcSig(new DOMParser().parseFromString(await r.text(),"text/html"));if(!nx||nx===srcSig(document))return;
+    const h=hash(nx);let tried=null;try{tried=sessionStorage.getItem("wr-upd")}catch(e){}
+    if(tried===h)return;try{sessionStorage.setItem("wr-upd",h)}catch(e){}
+    location.reload()}catch(e){}}
+setTimeout(checkUpdate,3000);
 </script>
 </body>
 </html>
