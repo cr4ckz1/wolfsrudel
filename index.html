@@ -416,9 +416,16 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 120px}
 .show-x{background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:2px 6px;cursor:pointer}
 .slide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;gap:10px;isolation:isolate}
 .slide::before{content:"";position:absolute;left:50%;top:42%;width:520px;height:520px;transform:translate(-50%,-50%);background:radial-gradient(circle,var(--glow),transparent 62%);opacity:.32;z-index:-1;pointer-events:none}
-.s-ic{font-size:88px;line-height:1;margin-bottom:10px}
-.s-ic.drum{animation:drum .42s ease-in-out infinite}
-@keyframes drum{0%,100%{transform:rotate(-7deg) scale(1)}50%{transform:rotate(7deg) scale(1.07)}}
+.s-ic{position:relative;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;color:var(--glow);margin-bottom:12px}
+.s-ic::before,.s-ic::after{content:"";position:absolute;inset:0;border-radius:50%}
+.s-ic::before{background:currentColor;opacity:.13}
+.s-ic::after{border:2px solid currentColor;opacity:.55}
+.s-ic svg{position:relative;width:52px;height:52px}
+.s-ic.drum{animation:sPulse 1.6s ease-in-out infinite}
+.s-ic.drum::after{animation:sRing 1.6s ease-out infinite}
+@keyframes sPulse{50%{transform:scale(1.05)}}
+@keyframes sRing{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.35);opacity:0}}
+.slide.rev .s-ic{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
 .s-pre{font-size:16px;color:rgba(255,255,255,.78)}
 .s-award{font-family:Oswald,Inter,sans-serif;font-size:32px;font-weight:600;text-transform:uppercase;letter-spacing:.01em;line-height:1.1;max-width:340px}
 .s-dots span{animation:dots 1.2s infinite;opacity:0}.s-dots span:nth-child(2){animation-delay:.2s}.s-dots span:nth-child(3){animation-delay:.4s}
@@ -780,6 +787,15 @@ const SVG={
   cup:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v5.5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.5H4.5v1.2A3.3 3.3 0 0 0 7.6 10M17 5.5h2.5v1.2a3.3 3.3 0 0 1-3.1 3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 13.8h3v3.4h-3zM8 20.5h8v-1.6a1.3 1.3 0 0 0-1.3-1.3H9.3A1.3 1.3 0 0 0 8 18.9z" fill="currentColor"/></svg>',
   flame:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5c.6 3.6 5.5 5.6 5.5 11a6 6 0 0 1-12 0c0-3 1.7-4.8 3-6 .2 2.2 1.4 3.4 2.6 3.4-.4-3.2-.2-5.9.9-8.4z" fill="currentColor"/></svg>',
   down:'<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'};
+/* Award-Symbole im Stil der Tab-Leiste (Strich, abgerundet) */
+const li=d=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const LEAF="M12 12C9 9 8.6 5.6 10.2 4.7c1-.6 1.8 0 1.8.9 0-.9.8-1.5 1.8-.9C15.4 5.6 15 9 12 12z";
+const AW_IC={
+  held:li('<path d="M12 3.2l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.5l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>'),
+  glueck:li([45,135,225,315].map(r=>`<path d="${LEAF}" transform="rotate(${r} 12 12)"/>`).join("")+'<path d="M12 12c.6 3.4.4 6.4-1 9"/>'),
+  pech:li('<path d="M6.5 15.5a3.5 3.5 0 0 1-.2-7 5.5 5.5 0 0 1 10.6-1.2 4.2 4.2 0 0 1 .6 8.2z"/><path d="M8.5 18.5l-1 2.5M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5"/>'),
+  krimi:li('<path d="M2.5 12h4l2.2-5.5 4.2 11 2.6-7.5 1.6 2h4.4"/>'),
+  holz:li('<path d="M3 6.5l6.5 6.5 4-4 7.5 7.5"/><path d="M15 16.5h6v-6"/>')};
 function trend(key,p,i){if(!C.prev||!C.prev[key])return"";const o=C.prev[key][p.name];if(o==null||o===i)return"";const d=o-i;
   return `<span class="ar ${d>0?"up":"dn"}" title="${d>0?"Aufgestiegen":"Abgerutscht"} seit Spieltag ${C.lastSp-1}">${d>0?"▲":"▼"}${Math.abs(d)}</span>`}
 function formOf(p){return C.duels.filter(x=>x.s&&(x.a===p||x.b===p)).sort((a,b)=>a.sp-b.sp).slice(-3).map(x=>{const m=x.a===p?x.s[0]-x.s[1]:x.s[1]-x.s[0];return m>0?"w":m<0?"l":"d"})}
@@ -818,10 +834,10 @@ function awards(sp){
   const A=awardData(sp);if(!A)return"";const k=A.kr[0];
   const tile=(i,cls,ic,t,n,sub)=>`<div class="aw rv${cls}" style="--d:${i*140}ms"><span class="aw-ic" aria-hidden="true">${ic}</span><span class="aw-t">${t}</span><span class="aw-n">${n}</span><span class="aw-s">${sub}</span></div>`;
   return `<h2 class="sh">Awards · ${sp}. Spieltag</h2><div class="awards">
-    ${tile(0," gold","🦸","Held des Spieltags",names(A.held.ps),`${A.held.v} Punkte`)}
-    ${tile(1,"","🍀","Glückspilz",A.g?names(A.g.ps):"–",A.g?`gewonnen mit nur ${A.g.v}`:"diesmal keiner")}
-    ${tile(2,"","😩","Pechvogel",A.pv?names(A.pv.ps):"–",A.pv?`verloren trotz ${A.pv.v}`:"diesmal keiner")}
-    ${tile(3,"","🎬","Krimi des Spieltags",`${nm(k.a)} <span class="vs">vs</span> ${nm(k.b)}`,krTxt(A))}
+    ${tile(0," gold",AW_IC.held,"Held des Spieltags",names(A.held.ps),`${A.held.v} Punkte`)}
+    ${tile(1,"",AW_IC.glueck,"Glückspilz",A.g?names(A.g.ps):"–",A.g?`gewonnen mit nur ${A.g.v}`:"diesmal keiner")}
+    ${tile(2,"",AW_IC.pech,"Pechvogel",A.pv?names(A.pv.ps):"–",A.pv?`verloren trotz ${A.pv.v}`:"diesmal keiner")}
+    ${tile(3,"",AW_IC.krimi,"Krimi des Spieltags",`${nm(k.a)} <span class="vs">vs</span> ${nm(k.b)}`,krTxt(A))}
   </div>`}
 
 /* ===== Boulevard-Schlagzeile ===== */
@@ -930,7 +946,7 @@ function mini(title,cls,sub,rows,start,tag){
 function full(rows,start,cut,key){
   const ico=p=>(key==="c"&&crownOf(C)===p?crownI():"")+((key==="s"||(key==="g"&&!C.gDone))&&tongsOf(C)===p?tongsI():"");
   return `<div class="card tbl rv"><div class="th"><span>#</span><span>Name</span><span class="c">S</span><span class="c">U</span><span class="c">N</span><span class="c">Erz.</span><span class="p">Pkt</span><span></span></div>${rows.map((r,i)=>
-    `<div class="tr${cut(i)?" cut":""}${isMe(r.p)?" me":""}${key==="s"&&start+i>=8?" glow":""}"${rowAttr(r.p)}><span class="rk${start+i===1?" g1":""}">${start+i}</span><span class="nm">${nmT(r.p)}${ico(r.p)}${trend(key,r.p,i)}</span><span class="c num">${r.w}</span><span class="c num">${r.d}</span><span class="c num">${r.l}</span><span class="c num">${r.sc}</span><span class="p num">${r.pts}</span>${CHEV}</div>`).join("")}</div>`}
+    `<div class="tr${cut(i)?" cut":""}${isMe(r.p)?" me":""}${(key==="s"||key==="g"&&!C.gDone)&&start+i>=8?" glow":""}"${rowAttr(r.p)}><span class="rk${start+i===1?" g1":""}">${start+i}</span><span class="nm">${nmT(r.p)}${ico(r.p)}${trend(key,r.p,i)}</span><span class="c num">${r.w}</span><span class="c num">${r.d}</span><span class="c num">${r.l}</span><span class="c num">${r.sc}</span><span class="p num">${r.pts}</span>${CHEV}</div>`).join("")}</div>`}
 const emptyHR=`<div class="card empty rv"><b>Hauptrunde läuft</b>Sobald der Stand nach Spieltag 26 eingetragen ist, erscheinen hier die Playoffs.</div>`;
 
 /* ===== Ansichten ===== */
@@ -1065,11 +1081,11 @@ function laud(t,sp,v){const pool=LAUD[t];let h=7;for(const ch of sp+t)h=(h*31+ch
 function awardList(k){
   const A=awardData(k),x=A.kr[0],opp=(ps,v,win)=>{const d=A.ds.find(d=>d.s[0]!==d.s[1]&&((d.a===ps[0]&&d.s[0]===v&&(d.s[0]>d.s[1])===win)||(d.b===ps[0]&&d.s[1]===v&&(d.s[1]>d.s[0])===win)));return d?(d.a===ps[0]?d.b:d.a):null};
   return [
-    {t:"held",ic:"🦸",n:"Held des Spieltags",who:names(A.held.ps),val:`${A.held.v} Punkte`,l:laud("held",k,{v:A.held.v})},
-    {t:"glueck",ic:"🍀",n:"Glückspilz",who:A.g?names(A.g.ps):"diesmal keiner",val:A.g?`mit nur ${A.g.v}`:"",l:A.g?laud("glueck",k,{v:A.g.v,o:opp(A.g.ps,A.g.v,true)||"den Gegner"}):"Heute hat sich jeder seinen Sieg verdient."},
-    {t:"pech",ic:"😩",n:"Pechvogel",who:A.pv?names(A.pv.ps):"diesmal keiner",val:A.pv?`trotz ${A.pv.v}`:"",l:A.pv?laud("pech",k,{v:A.pv.v,o:opp(A.pv.ps,A.pv.v,false)||"der Gegner"}):"Niemand wurde heute vom Pech verfolgt."},
-    {t:"krimi",ic:"🎬",n:"Krimi des Spieltags",who:`${nm(x.a)} <span class="vs">vs</span> ${nm(x.b)}`,val:`${x.s[0]} : ${x.s[1]}`,l:laud(A.md===0?"remis":A.md>=8?"lahm":"krimi",k,{sa:x.s[0],sb:x.s[1]})},
-    {t:"holz",ic:"🛬",n:"Tiefflieger des Spieltags",who:names(A.holz.ps),val:`${A.holz.v} Punkte`,l:laud("holz",k,{v:A.holz.v})}]}
+    {t:"held",ic:AW_IC.held,n:"Held des Spieltags",who:names(A.held.ps),val:`${A.held.v} Punkte`,l:laud("held",k,{v:A.held.v})},
+    {t:"glueck",ic:AW_IC.glueck,n:"Glückspilz",who:A.g?names(A.g.ps):"diesmal keiner",val:A.g?`mit nur ${A.g.v}`:"",l:A.g?laud("glueck",k,{v:A.g.v,o:opp(A.g.ps,A.g.v,true)||"den Gegner"}):"Heute hat sich jeder seinen Sieg verdient."},
+    {t:"pech",ic:AW_IC.pech,n:"Pechvogel",who:A.pv?names(A.pv.ps):"diesmal keiner",val:A.pv?`trotz ${A.pv.v}`:"",l:A.pv?laud("pech",k,{v:A.pv.v,o:opp(A.pv.ps,A.pv.v,false)||"der Gegner"}):"Niemand wurde heute vom Pech verfolgt."},
+    {t:"krimi",ic:AW_IC.krimi,n:"Krimi des Spieltags",who:`${nm(x.a)} <span class="vs">vs</span> ${nm(x.b)}`,val:`${x.s[0]} : ${x.s[1]}`,l:laud(A.md===0?"remis":A.md>=8?"lahm":"krimi",k,{sa:x.s[0],sb:x.s[1]})},
+    {t:"holz",ic:AW_IC.holz,n:"Tiefflieger des Spieltags",who:names(A.holz.ps),val:`${A.holz.v} Punkte`,l:laud("holz",k,{v:A.holz.v})}]}
 /* ===== Ewige Meistertafel ===== */
 const SEASON="26/27";
 const CHAMPS=[["14/15",["dergruene"]],["15/16",["dergruene"]],["16/17",["dergruene"]],["17/18",["McCharls"]],["18/19",["Domi1993"]],["19/20",["dergruene"]],
@@ -1128,15 +1144,15 @@ function drawSplit(){
   const bars=SPL_STEPS.map((_,k)=>`<i class="${k<=SPL.i?"on":""}"></i>`).join("");
   const row=(p,pl,isNew,extra)=>`<div class="spl-row${isNew?" new":""}${pl===1?" gold":""}${me===p.name?" me":""}"><span>${esc(p.name)}${extra||""}</span><small>Platz ${pl} · ${p.hr} Pkt.</small></div>`;
   let body,hint=SPL.i===SPL_STEPS.length-1?"":`<span class="s-hint">${st.t==="intro"?"Tippen zum Starten":"Tippen für den nächsten Namen"}</span>`;
-  if(st.t==="intro")body=`<div class="slide" style="--glow:#4FA3E0"><span class="s-ic drum" aria-hidden="true">🐺</span><span class="s-award">Die Gruppeneinteilung</span><span class="s-l" style="font-style:normal">26 Spieltage sind gespielt. Wer spielt um die Meisterschaft – und wer gegen den Grill?</span>${hint}</div>`;
+  if(st.t==="intro")body=`<div class="slide" style="--glow:#4FA3E0"><span class="s-ic drum" style="color:#E3B94A" aria-hidden="true">${SVG.wolf}</span><span class="s-award">Die Gruppeneinteilung</span><span class="s-l" style="font-style:normal">26 Spieltage sind gespielt. Wer spielt um die Meisterschaft – und wer gegen den Grill?</span>${hint}</div>`;
   else if(st.t==="c"){const order=[3,2,1,0],shown=order.slice(0,st.k).map(i=>[S[i],i+1]).sort((a,b)=>a[1]-b[1]);
-    body=`<div class="slide" style="--glow:#E3B94A"><span class="s-ic${st.k===0?" drum":""}" aria-hidden="true">🏆</span><span class="s-pre">In die Championship ziehen ein${st.k===0?'<span class="s-dots"><span>.</span><span>.</span><span>.</span></span>':""}</span>
+    body=`<div class="slide" style="--glow:#E3B94A"><span class="s-ic${st.k===0?" drum":""}" aria-hidden="true">${SVG.cup}</span><span class="s-pre">In die Championship ziehen ein${st.k===0?'<span class="s-dots"><span>.</span><span>.</span><span>.</span></span>':""}</span>
       <div class="spl-list">${shown.map(([p,pl])=>row(p,pl,pl===order[st.k-1]+1)).join("")}</div>${st.k===4?'<span class="s-small" style="margin-top:6px">Der Kampf um 300 € beginnt</span>':hint}</div>`}
   else if(st.t==="g"){const shown=[4,5,6,7,8].slice(0,st.k).map(i=>[S[i],i+1]);
     body=`<div class="slide grill-slide" style="--glow:#EE8A44">${Array.from({length:10},(_,j)=>`<span class="ember" style="left:${8+j*9}%;--t:${3+(j%4)*.7}s;--d:${(j*.37)%2.6}s;--x:${(j%2?1:-1)*(10+j*3)}px"></span>`).join("")}
-      <span class="s-ic${st.k===0?" drum":""}" aria-hidden="true">🔥</span><span class="s-pre">Ins Grillfest müssen${st.k===0?'<span class="s-dots"><span>.</span><span>.</span><span>.</span></span>':""}</span>
+      <span class="s-ic${st.k===0?" drum":""}" aria-hidden="true">${SVG.flame}</span><span class="s-pre">Ins Grillfest müssen${st.k===0?'<span class="s-dots"><span>.</span><span>.</span><span>.</span></span>':""}</span>
       <div class="spl-list">${shown.map(([p,pl],j)=>row(p,pl,j===st.k-1)).join("")}</div>${st.k===5?'<span class="s-hint">Tippen zum Abschluss</span>':hint}</div>`}
-  else body=`<div class="slide" style="--glow:#E3B94A"><span class="s-ic" aria-hidden="true">🐺</span><span class="s-award">Die Gruppen stehen!</span><span class="s-l" style="font-style:normal">Ab dem ${DATES[27]} wird gespielt. Möge der Grill an dir vorbeigehen!</span>
+  else body=`<div class="slide" style="--glow:#E3B94A"><span class="s-ic" aria-hidden="true">${SVG.wolf}</span><span class="s-award">Die Gruppen stehen!</span><span class="s-l" style="font-style:normal">Ab dem ${DATES[27]} wird gespielt. Möge der Grill an dir vorbeigehen!</span>
       <div class="s-btns"><button class="ss-btn" onclick="splRestart()">↺ Nochmal</button><button class="ss-btn ghost" onclick="closeSplit()">Schließen</button></div></div>`;
   el.innerHTML=`<div class="show-bars">${bars}</div><div class="show-top"><span>Die Gruppeneinteilung</span><button class="show-x" onclick="closeSplit()" aria-label="Schließen">×</button></div>${body}<div class="show-nav"><span>‹ zurück</span><span>weiter ›</span></div>`;
   if(st.t==="c"&&st.k===4&&!reduce){const sl=el.querySelector(".slide");setTimeout(()=>burst(sl),200)}}
@@ -1167,7 +1183,7 @@ function drawShow(){
   const {sp,list,i,rev,el}=SH,end=i>=list.length,a=list[i];
   const bars=list.map((_,k)=>`<i class="${k<i||(k===i&&rev)?"on":""}"></i>`).join("");
   let body;
-  if(end)body=`<div class="slide" style="--glow:#E3B94A"><span class="s-ic">🎤</span><span class="s-award">Das war’s!</span><span class="s-l" style="font-style:normal">Die Award-Verleihung zum ${sp}. Spieltag ist vorbei. Bis zum nächsten Mal, Rudel!</span>
+  if(end)body=`<div class="slide" style="--glow:#E3B94A"><span class="s-ic" aria-hidden="true">${SVG.mic}</span><span class="s-award">Das war’s!</span><span class="s-l" style="font-style:normal">Die Award-Verleihung zum ${sp}. Spieltag ist vorbei. Bis zum nächsten Mal, Rudel!</span>
       <div class="s-btns"><button class="ss-btn" onclick="SH.i=0;SH.rev=false;drawShow()">↺ Nochmal</button><button class="ss-btn ghost" onclick="closeShow()">Schließen</button></div></div>`;
   else if(!rev)body=`<div class="slide" style="--glow:${GLOW[a.t]}"><span class="s-ic drum" aria-hidden="true">${a.ic}</span><span class="s-pre">Und der Award</span><span class="s-award">${a.n}</span><span class="s-pre">geht an<span class="s-dots"><span>.</span><span>.</span><span>.</span></span></span><span class="s-hint">Tippen zum Enthüllen</span></div>`;
   else body=`<div class="slide rev" style="--glow:${GLOW[a.t]}"><span class="s-ic" aria-hidden="true">${a.ic}</span><span class="s-small">${a.n}</span><span class="s-name">${plain(a.who)}</span>${a.val?`<span class="s-val">${a.val}</span>`:""}<span class="s-l">„${plain(a.l)}“</span><span class="s-hint">${i===list.length-1?"Tippen zum Abschluss":"Tippen für den nächsten Award"}</span></div>`;
