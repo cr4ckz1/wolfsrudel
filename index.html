@@ -663,7 +663,6 @@ body.hr-mode main{padding-bottom:48px}
 .iv-play:active .iv-btn{transform:scale(.94)}
 .iv-l{font-size:14px;font-weight:600;letter-spacing:.02em}
 .iv.on .iv-play{display:none}
-.iv-cap{margin:12px 0 0;font-size:13px;color:var(--faint)}
 </style>
 </head>
 <body>
@@ -1210,8 +1209,7 @@ const INTRO={src:"intro.mp4",poster:"intro.jpg",len:"1:08"};
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 function vIntro(){
   return `<section class="intro rv"><div class="iv" id="iv"><video id="ivv" src="${INTRO.src}" poster="${INTRO.poster}" preload="none" playsinline aria-label="Intro-Video: der neue Saisonmodus"></video>
-    <button class="iv-play" onclick="playIntro()" aria-label="Intro-Video abspielen, ${INTRO.len} Minuten, mit Ton"><span class="iv-btn">${PLAY}</span><span class="iv-l">Intro ansehen · ${INTRO.len}</span></button></div>
-    <p class="iv-cap">Mit Ton · Alles zum Nachlesen steht darunter.</p></section>`+vRegeln()}
+    <button class="iv-play" onclick="playIntro()" aria-label="Intro-Video abspielen, ${INTRO.len} Minuten, mit Ton"><span class="iv-btn">${PLAY}</span><span class="iv-l">Intro ansehen · ${INTRO.len}</span></button></div></section>`+vRegeln()}
 window.playIntro=()=>{const w=$("#iv"),v=$("#ivv");if(!w||!v)return;
   w.classList.add("on");v.controls=true;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});
   v.onended=()=>{try{if(document.fullscreenElement)document.exitFullscreen();if(v.webkitDisplayingFullscreen)v.webkitExitFullscreen()}catch(e){}
