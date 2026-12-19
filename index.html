@@ -652,6 +652,15 @@ html:root:root[data-theme="dark"] .tabbar{border-top:1px solid #1C2944!important
 @keyframes phIn{from{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.ph-hint{animation:none}}
 .rs-toast{position:fixed;left:50%;top:calc(var(--hh,60px) + 10px);transform:translateX(-50%);z-index:90;width:max-content;max-width:calc(100vw - 32px);padding:9px 14px;border-radius:10px;background:var(--text);color:var(--bg);font-size:13.5px;font-weight:600;line-height:1.3;box-shadow:0 6px 20px rgba(11,27,61,.25);pointer-events:none;animation:phIn .3s ease-out both}
+/* Dein Ergebnis: Popup beim Öffnen */
+.ov.rp{align-items:center;padding:12px 8px}
+.rp-box{width:100%;max-width:460px;background:var(--bg);border-radius:18px;padding:16px 10px 12px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(5,12,28,.4);animation:rpIn .35s cubic-bezier(.2,1.2,.4,1) both}
+.rp-box .sh{margin:0 8px 10px!important}
+.rp-box .match:last-of-type{margin-bottom:0}
+.rp-b{display:flex;gap:10px}
+.rp-b .btn{flex:1;margin-top:14px}
+.btn.gh{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+@keyframes rpIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
 /* Home: Block „Nächster Spieltag“ zentriert */
 .intro{text-align:center}
 .intro .in-k{justify-content:center}
@@ -996,25 +1005,38 @@ function vHome(){
     }
     h=`<section class="intro rv">${(()=>{const st=spState(sp);return st==="live"?`<div class="in-k live"><span class="in-dot"></span>Spieltag läuft</div>`:st==="done"?`<div class="in-k done"><span class="in-dot"></span>Spieltag beendet · Ergebnisse folgen</div>`:`<div class="in-k"><span class="in-dot"></span>Nächster Spieltag</div>`})()}<div class="in-h">Spieltag ${sp}<span class="in-of">/ 34</span></div><div class="in-d">${DATES[sp]?`<b>${DATES[sp]}</b> · `:""}${phaseOf(sp)}</div>${mine}</section><!--/intro-->`;
   }
-  // Reihenfolge: Spieltagskarte → dein Ergebnis → Auf einen Blick → Awards → weitere Ergebnisse
-  let lastDone=null;for(let k=27;k<=34;k++){const ds=C.duels.filter(x=>x.sp===k);if(ds.length&&ds.every(x=>x.s))lastDone=k}
+  // Reihenfolge: Spieltagskarte → Ergebnisse des letzten Spieltags → Dein Stand (dein Ergebnis kommt als Popup beim Öffnen)
+  const lastDone=lastDoneSp();
   const all=lastDone?C.duels.filter(x=>x.sp===lastDone).sort((a,b)=>a.g<b.g?-1:a.g>b.g?1:0):[];
-  const mine=all.filter(x=>isMe(x.a)||isMe(x.b)),rest=all.filter(x=>!mine.includes(x));
-  if(lastDone&&mine.length)
-    h+=`<h2 class="sh">Dein Ergebnis · ${lastDone}. Spieltag</h2>${mine.map((x,i)=>{let c=card(x,i).replace('class="card match','class="card match react');
-      const mA=isMe(x.a),m=mA?x.s[0]:x.s[1],o=mA?x.s[1]:x.s[0],d=Math.abs(m-o);
-      // knappes Duell (1–5 Punkte): Herzschlag-Finale
-      if(d>=1&&d<=5)c=c.replace(/<\/article>$/,hbFoot(m>o)+"</article>");return c}).join("")}`;
-  else if(!lastDone&&!C.done)
+  if(!lastDone&&!C.done)
     h+=`<h2 class="sh">Ergebnisse <button class="link" onclick="go('spiele')">Spielplan →</button></h2><div class="card empty rv"><b>Noch keine Ergebnisse</b>Los geht’s am 27. Spieltag (${DATES[27]}).</div>`;
   if(lastDone){
-    if(rest.length)h+=`<h2 class="sh">${mine.length?"Weitere Ergebnisse":`Ergebnisse · ${lastDone}. Spieltag`} <button class="link" onclick="go('spiele')">Alle Spiele →</button></h2>
-      <div class="card clist rv"><div class="cl-h">${rest.length} Duelle<span><i class="C"></i>Champ. <i class="G"></i>Grill</span></div>${rest.map(crow).join("")}</div>`;
+    if(all.length)h+=`<h2 class="sh">Ergebnisse · ${lastDone}. Spieltag <button class="link" onclick="go('spiele')">Alle Spiele →</button></h2>
+      <div class="card clist rv"><div class="cl-h">${all.length} Duelle<span><i class="C"></i>Champ. <i class="G"></i>Grill</span></div>${all.map(crow).join("")}</div>`;
   }
   h+=standCard();
   h+=`<p class="upd">${demo?"Demo-Daten · ":""}${lastDone?`Ergebnisse bis Spieltag ${lastDone}`:"Noch keine Playoff-Ergebnisse"} · <span id="updt">${updText()}</span></p>`;
   const gl=lastDone?grillLine(lastDone):C.done?"":preLine(),ik=h.indexOf("</section><!--/intro-->");
   return ik>0?h.slice(0,ik)+gl+h.slice(ik):gl+h}
+/* ===== Dein Ergebnis: Popup beim Öffnen ===== */
+function lastDoneSp(){const d=completeDays();return d.length?d[d.length-1]:null}
+let resShown=null,hidAt=0;
+function maybeResult(){
+  if(!C||!C.hrDone||!me||document.hidden||document.querySelector(".ov,.show"))return;
+  const sp=lastDoneSp();if(!sp)return;
+  const mine=C.duels.filter(x=>x.sp===sp&&x.s&&(isMe(x.a)||isMe(x.b)));if(!mine.length)return;
+  const key=SEASON+":"+sp+":"+me;if(resShown===key)return;resShown=key;
+  const cards=mine.map((x,i)=>{let c=card(x,i).replace('class="card match rv','class="card match react');
+    const mA=isMe(x.a),m=mA?x.s[0]:x.s[1],o=mA?x.s[1]:x.s[0],d=Math.abs(m-o);
+    // knappes Duell (1–5 Punkte): Herzschlag-Finale
+    if(d>=1&&d<=5)c=c.replace(/<\/article>$/,hbFoot(m>o)+"</article>");return c}).join("");
+  const ov=document.createElement("div");ov.className="ov rp";
+  ov.innerHTML=`<div class="rp-box" role="dialog" aria-modal="true" aria-labelledby="rp-h"><h2 class="sh" id="rp-h">Dein Ergebnis · ${sp}. Spieltag</h2>${cards}
+    <div class="rp-b"><button class="btn gh" onclick="closeResult();go('tabellen')">Zur Tabelle</button><button class="btn" id="rp-x" onclick="closeResult()">Schließen</button></div></div>`;
+  ov.addEventListener("click",e=>{if(e.target===ov)closeResult()});
+  document.body.appendChild(ov);try{$("#rp-x").focus({preventScroll:true})}catch(e){}
+  setTimeout(()=>reactions(ov),300)}
+window.closeResult=()=>document.querySelectorAll(".ov.rp").forEach(o=>o.remove());
 const ECG=(()=>{let d="M0 20";for(let k=0;k<4;k++)d+=" h20 l5 -4 l5 4 h8 l4 8 l5 -26 l5 30 l4 -12 h19";return d})(),FLAT="M0 20 H300";
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.2 1.7-2 3.2-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 const hbFoot=win=>`<div class="hb ${win?"win":"loss"}"><svg class="hb-s" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path class="hb-b" d="${win?ECG:FLAT}"/><path class="hb-r" d="${ECG}"/></svg><span class="hb-t">${win?HEART+"Zittersieg!":"Knapp daneben."}</span></div>`;
@@ -1282,9 +1304,9 @@ function sparks(){
       w.appendChild(k)}
     if(getComputedStyle(el).position==="static")el.style.position="relative";
     el.style.isolation="isolate";el.prepend(w)})}
-function reactions(){
-  if(view!=="home")return;
-  document.querySelectorAll(".match.react").forEach(el=>{
+function reactions(root){
+  if(!root)return;
+  root.querySelectorAll(".match.react").forEach(el=>{
     if(el.dataset.rx)return;el.dataset.rx="1";
     const side=el.querySelector(".pn.me")?.closest(".m-side");if(!side||reduce)return;
     const res=side.classList.contains("w")?"w":side.classList.contains("l")?"l":"d";
@@ -1368,7 +1390,7 @@ function burst(el){
     if(k<1.6)requestAnimationFrame(f);else c.remove()})(t0)}
 // Wechselt die Spitze bzw. das Schlusslicht, fliegt Krone/Grillzange einmal pro Gerät vom alten zum neuen Platz
 function iconFly(force){
-  if(view!=="tabellen"||reduce||!C||!C.lastSp||document.querySelector("body>.fly"))return;
+  if(view!=="tabellen"||reduce||!C||!C.lastSp||document.querySelector("body>.fly,.ov,.show"))return;
   [["crown",C.prevCrown,crownOf(C),"wr-fly-crown",C.finalDone?"Der neue Meister":"Neuer Spitzenreiter",""],["tongs",C.prevTongs,tongsOf(C),"wr-fly-tongs","Neues Schlusslicht","gr"]].forEach(([cls,from,toP,key,msg,tc])=>{
     const to=toP&&toP.name;if(!from||!to||from===to)return;
     const tag=SEASON+":"+C.lastSp+":"+to;if(!force&&ls.get(key)===tag)return;
@@ -1410,7 +1432,7 @@ function profHint(){
     addEventListener("pointerdown",close,true);setTimeout(close,7000)},2500)}
 function fx(){
   profHint();
-  sparks();reactions();setTimeout(iconFly,700);
+  sparks();setTimeout(iconFly,700);
   document.querySelectorAll(".rv").forEach(el=>io?io.observe(el):el.classList.add("in"));
   document.querySelectorAll("[data-w]").forEach(el=>requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.width=el.dataset.w+"%"})));
   document.querySelectorAll("[data-count]").forEach(el=>{const to=+el.dataset.count;if(reduce)return;
@@ -1462,7 +1484,7 @@ window.pickMe=()=>{
     <button class="skip" onclick="setMe(-1)">Ohne Auswahl weiter</button></div>`;
   ov.addEventListener("click",e=>{if(e.target===ov)setMe(me?(data||DEMO).names.indexOf(me):-1)});
   document.body.appendChild(ov)};
-window.setMe=i=>{setTimeout(maybeSplit,350);const names=(data||DEMO).names;me=i<0?null:names[i];ls.set("wr-me",me||"-");document.querySelectorAll(".ov").forEach(o=>o.remove());render(false)};
+window.setMe=i=>{setTimeout(()=>{maybeSplit();maybeResult()},350);const names=(data||DEMO).names;me=i<0?null:names[i];ls.set("wr-me",me||"-");document.querySelectorAll(".ov").forEach(o=>o.remove());render(false)};
 
 /* ===== Spielerprofil ===== */
 window.openProfile=i=>{
@@ -1533,12 +1555,12 @@ async function load(first){
   let d=null;
   if(!SHEET_URL){d=DEMO;demo=true}
   else{try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);const r=await fetch(dataURL(),{cache:"no-store",signal:ac.signal});clearTimeout(to);if(!r.ok)throw new Error(r.status);d=toData(parseCSV(await r.text()))}catch(e){d=null}}
-  if(!d){if(data)return setNet("off");if(view!=="regeln")$("#view").innerHTML=`<div class="card empty"><b>Daten konnten nicht geladen werden</b>Bitte Verbindung prüfen und neu laden.<br><button class="btn" onclick="load(true)">Erneut versuchen</button></div>`;return}
+  if(!d){if(data){setNet("off");maybeResult();return}if(view!=="regeln")$("#view").innerHTML=`<div class="card empty"><b>Daten konnten nicht geladen werden</b>Bitte Verbindung prüfen und neu laden.<br><button class="btn" onclick="load(true)">Erneut versuchen</button></div>`;return}
   updated=new Date();
   if(!demo)ls.set(CACHE_KEY,JSON.stringify({t:updated.getTime(),d}));
   const wasBooted=booted,changed=apply(d);net="ok";
   if(!wasBooted)boot();else if(changed){render(false);welcome()}
-  setNet("ok")}
+  setNet("ok");maybeResult()}
 window.load=load;
 
 const setHH=()=>{const t=document.querySelector(".top");if(t)document.documentElement.style.setProperty("--hh",t.offsetHeight+"px")};
@@ -1549,7 +1571,9 @@ render(true);
 load(true);
 if(RESET){const t=document.createElement("div");t.className="rs-toast";t.setAttribute("role","status");t.textContent="Zurückgesetzt – die App verhält sich jetzt wie beim ersten Besuch.";document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
 setInterval(()=>load(false),120000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){load(false);checkUpdate()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hidAt=Date.now();return}
+  // Zurück in der App nach mind. 10 Minuten zählt als neues Öffnen: Ergebnis-Popup wieder zeigen
+  if(hidAt&&Date.now()-hidAt>=6e5)resShown=null;load(false);checkUpdate()});
 // Neue Version der Seite? Dann einmal neu laden (wichtig für die App auf dem Home-Bildschirm)
 const srcSig=doc=>[...doc.querySelectorAll("script:not([src])")].map(x=>x.textContent).join("\n");
 const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)};
