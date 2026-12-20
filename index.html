@@ -692,6 +692,12 @@ body.hr-mode .tabs{max-width:280px}
 .iv.wide .iv-btn{width:62px;height:62px}
 .iv.wide .iv-btn svg{width:26px;height:26px}
 .iv.wide .iv-l{font-size:13px;text-shadow:0 1px 8px rgba(6,14,34,.8)}
+/* Erklärvideo: nur so groß, dass darunter Überschrift und Textanfang sichtbar bleiben */
+.iv:not(.wide){container-type:inline-size;width:min(100%,calc(72vh*9/16),max(150px,calc((100vh - var(--hh,60px) - var(--tb,72px) - 140px)*9/16)));width:min(100%,calc(72dvh*9/16),max(150px,calc((100svh - var(--hh,60px) - var(--tb,72px) - 140px)*9/16)))}
+.iv:not(.wide) .iv-btn{width:clamp(50px,23.5cqw,76px);height:clamp(50px,23.5cqw,76px)}
+.iv:not(.wide) .iv-btn svg{width:clamp(22px,9.3cqw,30px);height:clamp(22px,9.3cqw,30px)}
+.iv:not(.wide) .iv-l{font-size:clamp(12px,4.35cqw,14px)}
+.iv:not(.wide) .iv-play{gap:clamp(6px,3cqw,10px)}
 </style>
 </head>
 <body>
@@ -1583,7 +1589,7 @@ async function load(first){
   setNet("ok");maybeResult()}
 window.load=load;
 
-const setHH=()=>{const t=document.querySelector(".top");if(t)document.documentElement.style.setProperty("--hh",t.offsetHeight+"px")};
+const setHH=()=>{const t=document.querySelector(".top"),tb=document.querySelector(".tabbar"),r=document.documentElement.style;if(t)r.setProperty("--hh",t.offsetHeight+"px");if(tb&&tb.offsetHeight)r.setProperty("--tb",tb.offsetHeight+"px")};
 setHH();addEventListener("resize",setHH);if(document.fonts)document.fonts.ready.then(setHH);
 const saved=ls.get("wr-me");me=saved&&saved!=="-"?saved:null;
 view=["home","spiele","tabellen","statistik","regeln"].includes((location.hash||"#home").slice(1))?(location.hash||"#home").slice(1):"home";
