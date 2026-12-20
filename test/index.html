@@ -305,6 +305,8 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 120px}
 .names button{padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);font-weight:700;font-size:14px;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .names button.on{border-color:var(--me);background:var(--me-soft)}
 .skip{width:100%;background:none;border:0;color:var(--muted);font-weight:600;padding:10px;cursor:pointer}
+.sheet.nudge{animation:nudge .35s ease}
+@keyframes nudge{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
 
 
 /* ===== Effekte ===== */
@@ -1457,7 +1459,7 @@ let hintT=null;
 function profHint(){
   if(hintT||ls.get("wr-hint-prof")||!C||!C.hrDone||!["spiele","tabellen"].includes(view))return;
   hintT=setTimeout(()=>{hintT=null;
-    if(ls.get("wr-hint-prof")||ls.get("wr-me")===null||document.hidden||document.querySelector(".ov,.show,.ph-hint")||!["spiele","tabellen"].includes(view))return;
+    if(ls.get("wr-hint-prof")||!hasMe()||document.hidden||document.querySelector(".ov,.show,.ph-hint")||!["spiele","tabellen"].includes(view))return;
     const top=$(".top").getBoundingClientRect().bottom+(view==="spiele"?130:8),bot=$(".tabbar").getBoundingClientRect().top-70;
     const vis=[...document.querySelectorAll("#view .pn[data-i],#view [data-p] .pn")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.top>top&&r.bottom<bot});
     const el=vis.find(e=>!e.classList.contains("me"))||vis[0];if(!el)return;
@@ -1518,12 +1520,15 @@ window.addEventListener("hashchange",route);
 
 /* ===== Wer bist du? ===== */
 function updMe(){updTheme();$("#mebtn").innerHTML=me?`<span class="av">${esc(me.slice(0,2).toUpperCase())}</span><span class="t">${esc(me)}</span>`:`<span class="av">?</span><span class="t">Wer bist du?</span>`}
+// Spielerauswahl: Solange noch kein (gültiger) Name gewählt ist, muss man einen wählen – kein Überspringen, kein Schließen
+const hasMe=()=>!!me&&(data||DEMO).names.includes(me);
 window.pickMe=()=>{
-  const names=(data||DEMO).names,ov=document.createElement("div");ov.className="ov";
+  const names=(data||DEMO).names,force=!hasMe(),ov=document.createElement("div");ov.className="ov"+(force?" force":"");
   ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>Wer bist du?</h2><p>Dann heben wir deine Duelle und Platzierungen überall hervor.</p>
-    <div class="names">${names.map((n,i)=>`<button class="${n===me?"on":""}" onclick="setMe(${i})">${esc(n)}</button>`).join("")}</div>
-    <button class="skip" onclick="setMe(-1)">Ohne Auswahl weiter</button></div>`;
-  ov.addEventListener("click",e=>{if(e.target===ov)setMe(me?(data||DEMO).names.indexOf(me):-1)});
+    <div class="names">${names.map((n,i)=>`<button class="${n===me?"on":""}" onclick="setMe(${i})">${esc(n)}</button>`).join("")}</div></div>`;
+  ov.addEventListener("click",e=>{if(e.target!==ov)return;
+    if(!force){ov.remove();return}
+    const sh=ov.querySelector(".sheet");if(reduce||!sh)return;sh.classList.remove("nudge");void sh.offsetWidth;sh.classList.add("nudge")});
   document.body.appendChild(ov)};
 window.setMe=i=>{setTimeout(()=>{maybeSplit();maybeResult()},350);const names=(data||DEMO).names;me=i<0?null:names[i];ls.set("wr-me",me||"-");document.querySelectorAll(".ov").forEach(o=>o.remove());render(false)};
 
@@ -1563,7 +1568,7 @@ function swipeClose(sh,sc,close){let y0=null,dy=0,drag=false;
   sh.addEventListener("touchend",()=>{if(y0==null)return;y0=null;if(!drag)return;sh.style.transition="transform .22s ease";
     if(dy>90){sh.style.transform="translateY(100%)";setTimeout(close,200)}else sh.style.transform=""})}
 document.addEventListener("click",e=>{const t=e.target.closest(".pn[data-i],[data-p]");if(t)openProfile(+(t.dataset.i??t.dataset.p))});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".ov").forEach(o=>o.remove());const t=e.target.closest&&e.target.closest(".pn[data-i],[data-p]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openProfile(+(t.dataset.i??t.dataset.p))}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".ov:not(.force)").forEach(o=>o.remove());const t=e.target.closest&&e.target.closest(".pn[data-i],[data-p]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openProfile(+(t.dataset.i??t.dataset.p))}});
 
 /* ===== Laden ===== */
 function dataURL(){
@@ -1589,7 +1594,7 @@ function apply(d){
   return true}
 // Spielerauswahl und Gruppeneinteilung erst, wenn die Hauptrunde im Sheet steht
 function welcome(){if(!C||!C.hrDone||document.querySelector(".ov,.show"))return;
-  if(ls.get("wr-me")===null)setTimeout(()=>{if(!document.querySelector(".ov,.show"))window.pickMe()},700);else maybeSplit()}
+  if(!hasMe())setTimeout(()=>{if(!document.querySelector(".ov,.show"))window.pickMe()},700);else maybeSplit()}
 function boot(){render(true);if(booted)return;booted=true;welcome()}
 async function load(first){
   if(first&&SHEET_URL&&!data){try{const c=JSON.parse(ls.get(CACHE_KEY)||"null");if(c&&c.d){updated=new Date(c.t);net="pending";apply(c.d);boot()}}catch(e){data=null;C=null;lastJSON=""}}
