@@ -26,6 +26,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wolfsrudel">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+// Testversion: dieselbe Datei im Ordner /test/ nutzt das Test-Sheet und speichert getrennt von der Live-Seite
+var WRTEST=/\/test\/(index\.html)?$/.test(location.pathname);
+if(WRTEST){document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href="../"+l.getAttribute("href")});
+  var mf=document.querySelector('link[rel="manifest"]');if(mf)mf.remove();
+  var at=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(at)at.content="WR Test";
+  var rb=document.createElement("meta");rb.name="robots";rb.content="noindex,nofollow";document.head.appendChild(rb);
+  document.title="TEST · "+document.title}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
@@ -69,6 +78,7 @@ button{font:inherit;color:inherit}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:#0E1E3C;color:#fff;border-bottom:3px solid #1D6FA5}
 .top .brand span{color:rgba(255,255,255,.65)}
 .top .demo{background:rgba(255,255,255,.12);color:#fff}
+.top .demo.tst{background:#F04D52;color:#fff}
 .top .mebtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:#fff}
 .top .av{background:#1D6FA5;color:#fff}
 .top-in{max-width:720px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
@@ -295,6 +305,8 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 120px}
 .names button{padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);font-weight:700;font-size:14px;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .names button.on{border-color:var(--me);background:var(--me-soft)}
 .skip{width:100%;background:none;border:0;color:var(--muted);font-weight:600;padding:10px;cursor:pointer}
+.sheet.nudge{animation:nudge .35s ease}
+@keyframes nudge{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
 
 
 /* ===== Effekte ===== */
@@ -705,7 +717,7 @@ body.hr-mode .tabs{max-width:280px}
   <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 3l7 6h8l7-6v11c0 7-5 12-11 15C10 26 5 21 5 14z" fill="#E3B94A"/><path d="M10.5 15.5l3.5 1-1.5 2.2zM21.5 15.5l-3.5 1 1.5 2.2zM14 23h4l-2 2.2z" fill="#0B1B3D"/></svg></div>
   <div class="brand"><b>Wolfsrudel</b><span>Saison 26/27</span></div>
   
-  <span class="demo" id="demo" hidden>Demo</span><span class="demo" id="offl" hidden>Offline</span>
+  <span class="demo tst" id="tst" hidden>Test</span><span class="demo" id="demo" hidden>Demo</span><span class="demo" id="offl" hidden>Offline</span>
   <button class="thbtn" id="thbtn" onclick="toggleTheme()" aria-label="Hell- oder Dunkelmodus"></button>
   <button class="mebtn" id="mebtn" onclick="pickMe()" aria-label="Spieler auswählen"></button>
 </div></header>
@@ -722,8 +734,12 @@ body.hr-mode .tabs{max-width:280px}
 
 <script>
 /* ===== Einstellungen ===== */
-// Hier den veröffentlichten CSV-Link aus Google Sheets einfügen. Leer = Demo-Daten.
-const SHEET_URL = "https://docs.google.com/spreadsheets/d/1Idwdvn_VNm0h4S2n8d1GKUEH5iZM_OEMTIpviAg9il4/edit?usp=sharing";
+// Google-Sheet-Links (Freigabe „Jeder mit dem Link“). Leer = Demo-Daten.
+// Live-Seite liest LIVE_SHEET, die Testversion unter /test/ liest TEST_SHEET.
+const LIVE_SHEET = "https://docs.google.com/spreadsheets/d/1Idwdvn_VNm0h4S2n8d1GKUEH5iZM_OEMTIpviAg9il4/edit?usp=sharing";
+const TEST_SHEET = "https://docs.google.com/spreadsheets/d/17S_aChxU_S74C7Z63zyGnnl_qWUCg5GtNkm9XQwRe2Y/edit?usp=drivesdk";
+const TEST=!!window.WRTEST,AS=TEST?"../":"";
+const SHEET_URL = TEST?TEST_SHEET:LIVE_SHEET;
 
 const NAMES=["dergruene","Kuehles1860","McCharls","HeftigerChris","waibelmane","Domi1993","Moe25","Simmal","HimbeerToni"];
 const CP=[[27,1,2],[27,3,4],[28,1,3],[28,2,4],[29,1,4],[29,2,3],[30,2,1],[30,4,3],[31,3,1],[31,4,2],[32,4,1],[32,3,2]];
@@ -745,10 +761,11 @@ const DEMO={names:NAMES.slice(),hr:[1912,1876,1850,1803,1771,1764,1702,1688,1645
 /* ===== Hilfsfunktionen ===== */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const K=k=>TEST&&k!=="wr-theme"&&k!=="wr-admin"?k.replace(/^wr-/,"wrt-"):k;
+const ls={get(k){try{return localStorage.getItem(K(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(K(k),v)}catch(e){}}};
 // Test-Hilfe: ?reset vergisst alles, was sich die App auf diesem Gerät gemerkt hat (außer Hell/Dunkel und Admin)
 const RESET=(()=>{const q=new URLSearchParams(location.search);if(!q.has("reset"))return false;
-  try{Object.keys(localStorage).filter(k=>k.startsWith("wr-")&&k!=="wr-theme"&&k!=="wr-admin").forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{Object.keys(localStorage).filter(k=>k.startsWith(TEST?"wrt-":"wr-")&&k!=="wr-theme"&&k!=="wr-admin").forEach(k=>localStorage.removeItem(k))}catch(e){}
   try{sessionStorage.clear()}catch(e){}
   q.delete("reset");try{history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}catch(e){}
   return true})();
@@ -1261,8 +1278,8 @@ function drawShow(){
   if(rev&&!end&&(a.t==="held"||a.t==="glueck")&&!reduce){const sl=el.querySelector(".slide");setTimeout(()=>burst(sl),250)}}
 document.addEventListener("keydown",e=>{if(!SH)return;if(e.key==="ArrowRight"||e.key===" ")showNext();if(e.key==="ArrowLeft")showPrev();if(e.key==="Escape")closeShow()});
 /* ===== Videos: Trailer (Home, Hauptrunde) und Erklärvideo (Regeln) ===== */
-const INTRO={id:"iv",src:"intro-v2.mp4",poster:"intro-v2.jpg",len:"0:56",lab:"Erklärvideo ansehen",aria:"Erklärvideo: der neue Saisonmodus"};
-const TRAILER={id:"tv",src:"trailer.mp4",poster:"trailer.jpg",len:"0:33",lab:"Trailer ansehen",aria:"Trailer: Liga Wolfsrudel, Saison 26/27"};
+const INTRO={id:"iv",src:AS+"intro-v2.mp4",poster:AS+"intro-v2.jpg",len:"0:56",lab:"Erklärvideo ansehen",aria:"Erklärvideo: der neue Saisonmodus"};
+const TRAILER={id:"tv",src:AS+"trailer.mp4",poster:AS+"trailer.jpg",len:"0:33",lab:"Trailer ansehen",aria:"Trailer: Liga Wolfsrudel, Saison 26/27"};
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const player=(o,cls)=>`<div class="iv${cls?" "+cls:""}" id="${o.id}"><video src="${o.src}" poster="${o.poster}" preload="none" playsinline aria-label="${o.aria}"></video>
     <button class="iv-play" onclick="playVid('${o.id}')" aria-label="${o.lab} (${o.len}), mit Ton"><span class="iv-btn">${PLAY}</span><span class="iv-l">${o.lab} · ${o.len}</span></button></div>`;
@@ -1442,7 +1459,7 @@ let hintT=null;
 function profHint(){
   if(hintT||ls.get("wr-hint-prof")||!C||!C.hrDone||!["spiele","tabellen"].includes(view))return;
   hintT=setTimeout(()=>{hintT=null;
-    if(ls.get("wr-hint-prof")||ls.get("wr-me")===null||document.hidden||document.querySelector(".ov,.show,.ph-hint")||!["spiele","tabellen"].includes(view))return;
+    if(ls.get("wr-hint-prof")||!hasMe()||document.hidden||document.querySelector(".ov,.show,.ph-hint")||!["spiele","tabellen"].includes(view))return;
     const top=$(".top").getBoundingClientRect().bottom+(view==="spiele"?130:8),bot=$(".tabbar").getBoundingClientRect().top-70;
     const vis=[...document.querySelectorAll("#view .pn[data-i],#view [data-p] .pn")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.top>top&&r.bottom<bot});
     const el=vis.find(e=>!e.classList.contains("me"))||vis[0];if(!el)return;
@@ -1484,8 +1501,8 @@ function renderInner(top){
   $("#view").innerHTML=`<div class="view-in">${h}</div>`;
   if(top)window.scrollTo(0,0);
   fx();
-  if(view==="home"&&C&&C.done){let seen=null;try{seen=sessionStorage.getItem("wr-confetti")}catch(e){}
-    if(!seen){try{sessionStorage.setItem("wr-confetti","1")}catch(e){}setTimeout(confetti,400)}}
+  if(view==="home"&&C&&C.done){let seen=null;try{seen=sessionStorage.getItem(K("wr-confetti"))}catch(e){}
+    if(!seen){try{sessionStorage.setItem(K("wr-confetti"),"1")}catch(e){}setTimeout(confetti,400)}}
   if(view==="spiele"&&top&&C&&C.nextSp>27){const el=document.getElementById("sp"+C.nextSp);if(el)setTimeout(()=>el.scrollIntoView({behavior:reduce?"auto":"smooth"}),300)}}
 function route(){const v=(location.hash||"#home").slice(1);view=["home","spiele","tabellen","statistik","regeln"].includes(v)?v:"home";if(view==="tabellen")tabPicked=false;render(true)}
 const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -1503,12 +1520,15 @@ window.addEventListener("hashchange",route);
 
 /* ===== Wer bist du? ===== */
 function updMe(){updTheme();$("#mebtn").innerHTML=me?`<span class="av">${esc(me.slice(0,2).toUpperCase())}</span><span class="t">${esc(me)}</span>`:`<span class="av">?</span><span class="t">Wer bist du?</span>`}
+// Spielerauswahl: Solange noch kein (gültiger) Name gewählt ist, muss man einen wählen – kein Überspringen, kein Schließen
+const hasMe=()=>!!me&&(data||DEMO).names.includes(me);
 window.pickMe=()=>{
-  const names=(data||DEMO).names,ov=document.createElement("div");ov.className="ov";
+  const names=(data||DEMO).names,force=!hasMe(),ov=document.createElement("div");ov.className="ov"+(force?" force":"");
   ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>Wer bist du?</h2><p>Dann heben wir deine Duelle und Platzierungen überall hervor.</p>
-    <div class="names">${names.map((n,i)=>`<button class="${n===me?"on":""}" onclick="setMe(${i})">${esc(n)}</button>`).join("")}</div>
-    <button class="skip" onclick="setMe(-1)">Ohne Auswahl weiter</button></div>`;
-  ov.addEventListener("click",e=>{if(e.target===ov)setMe(me?(data||DEMO).names.indexOf(me):-1)});
+    <div class="names">${names.map((n,i)=>`<button class="${n===me?"on":""}" onclick="setMe(${i})">${esc(n)}</button>`).join("")}</div></div>`;
+  ov.addEventListener("click",e=>{if(e.target!==ov)return;
+    if(!force){ov.remove();return}
+    const sh=ov.querySelector(".sheet");if(reduce||!sh)return;sh.classList.remove("nudge");void sh.offsetWidth;sh.classList.add("nudge")});
   document.body.appendChild(ov)};
 window.setMe=i=>{setTimeout(()=>{maybeSplit();maybeResult()},350);const names=(data||DEMO).names;me=i<0?null:names[i];ls.set("wr-me",me||"-");document.querySelectorAll(".ov").forEach(o=>o.remove());render(false)};
 
@@ -1548,7 +1568,7 @@ function swipeClose(sh,sc,close){let y0=null,dy=0,drag=false;
   sh.addEventListener("touchend",()=>{if(y0==null)return;y0=null;if(!drag)return;sh.style.transition="transform .22s ease";
     if(dy>90){sh.style.transform="translateY(100%)";setTimeout(close,200)}else sh.style.transform=""})}
 document.addEventListener("click",e=>{const t=e.target.closest(".pn[data-i],[data-p]");if(t)openProfile(+(t.dataset.i??t.dataset.p))});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".ov").forEach(o=>o.remove());const t=e.target.closest&&e.target.closest(".pn[data-i],[data-p]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openProfile(+(t.dataset.i??t.dataset.p))}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".ov:not(.force)").forEach(o=>o.remove());const t=e.target.closest&&e.target.closest(".pn[data-i],[data-p]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openProfile(+(t.dataset.i??t.dataset.p))}});
 
 /* ===== Laden ===== */
 function dataURL(){
@@ -1574,7 +1594,7 @@ function apply(d){
   return true}
 // Spielerauswahl und Gruppeneinteilung erst, wenn die Hauptrunde im Sheet steht
 function welcome(){if(!C||!C.hrDone||document.querySelector(".ov,.show"))return;
-  if(ls.get("wr-me")===null)setTimeout(()=>{if(!document.querySelector(".ov,.show"))window.pickMe()},700);else maybeSplit()}
+  if(!hasMe())setTimeout(()=>{if(!document.querySelector(".ov,.show"))window.pickMe()},700);else maybeSplit()}
 function boot(){render(true);if(booted)return;booted=true;welcome()}
 async function load(first){
   if(first&&SHEET_URL&&!data){try{const c=JSON.parse(ls.get(CACHE_KEY)||"null");if(c&&c.d){updated=new Date(c.t);net="pending";apply(c.d);boot()}}catch(e){data=null;C=null;lastJSON=""}}
@@ -1590,6 +1610,7 @@ async function load(first){
 window.load=load;
 
 const setHH=()=>{const t=document.querySelector(".top"),tb=document.querySelector(".tabbar"),r=document.documentElement.style;if(t)r.setProperty("--hh",t.offsetHeight+"px");if(tb&&tb.offsetHeight)r.setProperty("--tb",tb.offsetHeight+"px")};
+if(TEST)$("#tst").hidden=false;
 setHH();addEventListener("resize",setHH);if(document.fonts)document.fonts.ready.then(setHH);
 const saved=ls.get("wr-me");me=saved&&saved!=="-"?saved:null;
 view=["home","spiele","tabellen","statistik","regeln"].includes((location.hash||"#home").slice(1))?(location.hash||"#home").slice(1):"home";
@@ -1609,8 +1630,8 @@ async function checkUpdate(){
   try{const r=await fetch(location.pathname,{cache:"reload"});if(!r.ok)return;
     const nx=srcSig(new DOMParser().parseFromString(await r.text(),"text/html"));if(!nx||nx===srcSig(document))return;
     if(introPlaying()){updAt=0;return}
-    const h=hash(nx);let tried=null;try{tried=sessionStorage.getItem("wr-upd")}catch(e){}
-    if(tried===h)return;try{sessionStorage.setItem("wr-upd",h)}catch(e){}
+    const h=hash(nx);let tried=null;try{tried=sessionStorage.getItem(K("wr-upd"))}catch(e){}
+    if(tried===h)return;try{sessionStorage.setItem(K("wr-upd"),h)}catch(e){}
     location.reload()}catch(e){}}
 setTimeout(checkUpdate,3000);
 </script>
