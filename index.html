@@ -674,8 +674,8 @@ html:root:root[data-theme="dark"] .tabbar{border-top:1px solid #1C2944!important
 .intro .gline{padding:10px 16px 11px!important;background:radial-gradient(90% 120% at 50% 0%,var(--grill-soft),transparent 70%),var(--surface)!important}
 .intro .gline::before{display:none}
 /* Hauptrunde: nur Intro-Video und Regeln */
-body.hr-mode .tabbar,body.hr-mode #mebtn{display:none!important}
-body.hr-mode main{padding-bottom:48px}
+body.hr-mode #mebtn,body.hr-mode .tabbtn:not([data-v="home"]):not([data-v="regeln"]){display:none!important}
+body.hr-mode .tabs{max-width:280px}
 .vid{margin:2px 0 4px;padding:16px 18px;text-align:center}
 .iv{position:relative;width:min(100%,calc(72vh*9/16));width:min(100%,calc(72dvh*9/16));aspect-ratio:9/16;margin:0 auto;border-radius:18px;overflow:hidden;background:#0A1530;box-shadow:0 14px 40px rgba(6,14,34,.3)}
 .iv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#0A1530}
@@ -685,6 +685,13 @@ body.hr-mode main{padding-bottom:48px}
 .iv-play:active .iv-btn{transform:scale(.94)}
 .iv-l{font-size:14px;font-weight:600;letter-spacing:.02em}
 .iv.on .iv-play{display:none}
+/* Trailer (Querformat) auf Home in der Hauptrunde */
+.vid.vtr{padding:0;margin:0 0 14px}
+.iv.wide{width:100%;aspect-ratio:16/9;border-radius:12px}
+.iv.wide .iv-play{justify-content:center;gap:8px;padding:0;background:radial-gradient(60% 70% at 50% 50%,rgba(6,14,34,.35),transparent 75%)}
+.iv.wide .iv-btn{width:62px;height:62px}
+.iv.wide .iv-btn svg{width:26px;height:26px}
+.iv.wide .iv-l{font-size:13px;text-shadow:0 1px 8px rgba(6,14,34,.8)}
 </style>
 </head>
 <body>
@@ -993,8 +1000,7 @@ const emptyHR=`<div class="card empty rv"><b>Hauptrunde läuft</b>Sobald der Sta
 
 /* ===== Ansichten ===== */
 function vHome(){
-  if(!C.hrDone)return preLine()+`<section class="hero rv" style="margin-top:12px"><div class="h-eb"><span class="dot"></span>Hauptrunde läuft</div><div class="h-big">1–26</div><div class="h-phase">Nach dem 26. Spieltag wird die Tabelle geteilt – dann starten hier die Playoffs.</div></section>
-    <h2 class="sh">Neu in dieser Saison</h2><div class="card txt rv"><p>Oben geht’s ums Preisgeld, unten darum, wer das Grillfest organisiert.</p><button class="link" onclick="go('regeln')">Regeln & Format ansehen →</button></div>`;
+  if(!C.hrDone)return vTrailer()+`<section class="hero rv"><div class="h-eb"><span class="dot"></span>Hauptrunde läuft</div><div class="h-big">1–26</div><div class="h-phase">Nach dem 26. Spieltag wird die Tabelle geteilt – dann starten hier die Playoffs.</div></section>`;
   let h="";
   if(C.done){
     h=`<section class="hero champ rv"><div class="h-eb">Saison beendet</div><div class="h-big champ-name" style="font-size:44px">${esc(C.final[0].name)}</div><div class="h-phase">ist Meister der Liga Wolfsrudel. Glückwunsch!</div></section><h2 class="sh">Endstand</h2>${endstand()}`;
@@ -1248,16 +1254,18 @@ function drawShow(){
   el.innerHTML=`<div class="show-bars">${bars}</div><div class="show-top"><span>Award-Verleihung · ${sp}. Spieltag</span><button class="show-x" onclick="closeShow()" aria-label="Schließen">×</button></div>${body}<div class="show-nav"><span>‹ zurück</span><span>weiter ›</span></div>`;
   if(rev&&!end&&(a.t==="held"||a.t==="glueck")&&!reduce){const sl=el.querySelector(".slide");setTimeout(()=>burst(sl),250)}}
 document.addEventListener("keydown",e=>{if(!SH)return;if(e.key==="ArrowRight"||e.key===" ")showNext();if(e.key==="ArrowLeft")showPrev();if(e.key==="Escape")closeShow()});
-/* ===== Hauptrunde: Intro-Video + Regeln ===== */
-const INTRO={src:"intro-v2.mp4",poster:"intro-v2.jpg",len:"0:56"};
+/* ===== Videos: Trailer (Home, Hauptrunde) und Erklärvideo (Regeln) ===== */
+const INTRO={id:"iv",src:"intro-v2.mp4",poster:"intro-v2.jpg",len:"0:56",lab:"Erklärvideo ansehen",aria:"Erklärvideo: der neue Saisonmodus"};
+const TRAILER={id:"tv",src:"trailer.mp4",poster:"trailer.jpg",len:"0:33",lab:"Trailer ansehen",aria:"Trailer: Liga Wolfsrudel, Saison 26/27"};
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
-function vIntro(){
-  return `<section class="vid rv"><div class="iv" id="iv"><video id="ivv" src="${INTRO.src}" poster="${INTRO.poster}" preload="none" playsinline aria-label="Intro-Video: der neue Saisonmodus"></video>
-    <button class="iv-play" onclick="playIntro()" aria-label="Intro-Video abspielen (${INTRO.len}), mit Ton"><span class="iv-btn">${PLAY}</span><span class="iv-l">Intro ansehen · ${INTRO.len}</span></button></div></section>`+vRegeln()}
-window.playIntro=()=>{const w=$("#iv"),v=$("#ivv");if(!w||!v)return;
+const player=(o,cls)=>`<div class="iv${cls?" "+cls:""}" id="${o.id}"><video src="${o.src}" poster="${o.poster}" preload="none" playsinline aria-label="${o.aria}"></video>
+    <button class="iv-play" onclick="playVid('${o.id}')" aria-label="${o.lab} (${o.len}), mit Ton"><span class="iv-btn">${PLAY}</span><span class="iv-l">${o.lab} · ${o.len}</span></button></div>`;
+const vIntro=()=>`<section class="vid rv">${player(INTRO)}</section>`+vRegeln();
+const vTrailer=()=>`<section class="vid vtr rv">${player(TRAILER,"wide")}</section>`;
+window.playVid=id=>{const o=id===TRAILER.id?TRAILER:INTRO,w=$("#"+id),v=w&&w.querySelector("video");if(!v)return;
   w.classList.add("on");v.controls=true;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});
   v.onended=()=>{try{if(document.fullscreenElement)document.exitFullscreen();if(v.webkitDisplayingFullscreen)v.webkitExitFullscreen()}catch(e){}
-    v.controls=false;w.classList.remove("on");w.querySelector(".iv-l").textContent="Nochmal ansehen · "+INTRO.len;v.load()}};
+    v.controls=false;w.classList.remove("on");w.querySelector(".iv-l").textContent="Nochmal ansehen · "+o.len;v.load()}};
 const introPlaying=()=>[...document.querySelectorAll("video")].some(v=>!v.paused&&!v.ended);
 
 function vRegeln(){
@@ -1455,16 +1463,18 @@ window.addEventListener("error",e=>{if(!e.message||e.message==="Script error.")r
 window.addEventListener("unhandledrejection",e=>fatal(String(e.reason&&e.reason.message||e.reason)));
 function render(top){try{renderInner(top)}catch(e){showErr((e&&e.message||String(e))+(e&&e.stack?" · "+String(e.stack).split("\n")[1]:""))}}
 function renderInner(top){
+  // Hauptrunde: nur Home (Trailer) und Regeln (Erklärvideo), ohne Spielerauswahl
+  const hrm=!C||!C.hrDone;
+  if(hrm&&C&&view!=="home"&&view!=="regeln"){view="home";try{history.replaceState(null,"","#home")}catch(e){}}
   document.querySelectorAll(".tabbtn").forEach(b=>{const on=b.dataset.v===view;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
   updAwardDot();
   updMe();
-  // Hauptrunde: nur Intro-Video und Regeln, ohne Menü und Spielerauswahl
-  const hrm=!C||!C.hrDone;
   if(document.body.classList.contains("hr-mode")!==hrm){document.body.classList.toggle("hr-mode",hrm);top=true}
-  if(hrm&&C&&!top&&$("#iv"))return;
+  // Datenaktualisierung nicht neu zeichnen, solange ein Video auf der Seite ist (sonst bricht es ab)
+  if(C&&!top&&$("#view .iv"))return;
   if(!C&&view!=="regeln"){$("#view").innerHTML=skeleton;return}
   document.querySelectorAll(".fly,.ic-toast,.pxs,.ph-hint").forEach(e=>e.remove());
-  const h=hrm&&C?vIntro():view==="home"?vHome():view==="spiele"?vSpiele():view==="tabellen"?vTab():view==="statistik"?vStats():vRegeln();
+  const h=view==="home"?vHome():view==="spiele"?vSpiele():view==="tabellen"?vTab():view==="statistik"?vStats():vIntro();
   $("#view").innerHTML=`<div class="view-in">${h}</div>`;
   if(top)window.scrollTo(0,0);
   fx();
